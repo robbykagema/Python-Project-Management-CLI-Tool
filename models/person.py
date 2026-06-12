@@ -1,22 +1,15 @@
-"""
-Module managing base entity configurations and validation routines.
-"""
+"""Defines core human characteristics to handle inheritance validation checks."""
 
-class BaseEntity:
-    def __init__(self, identifier_name):
-        # Using a distinct internal name for the encapsulated attribute
-        self.__raw_name = None
-        self.name = identifier_name  # Triggers the setter directly to validate on startup
+class Person:
+    def __init__(self, name):
+        self._name = name  # Encapsulated protected attribute
 
     @property
     def name(self):
-        """Exposes the internal entity name."""
-        return self.__raw_name
+        return self._name
 
     @name.setter
-    def name(self, incoming_value):
-        """Enforces type integrity and strips structural whitespace."""
-        if isinstance(incoming_value, str) and incoming_value.strip():
-            self.__raw_name = incoming_value.strip()
-        else:
-            raise ValueError("Provided identity must be a populated string sequence.")
+    def name(self, value):
+        if not value or not isinstance(value, str):
+            raise ValueError("Name attribute must be a valid, non-empty string structure.")
+        self._name = value.strip()

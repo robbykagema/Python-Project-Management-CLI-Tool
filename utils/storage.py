@@ -1,64 +1,39 @@
 import os
 import json
-from models.user import AccountUser
-from models.project import ProjectRecord
-from models.task import ProjectAssignment
+from models.user import User
+from models.project import Project
+from models.task import Task
 
-# Realignment targeting our newly structured data file name
-FILE_STORE_PATH = os.path.join(os.path.dirname(__file__), "../data/storage.json")
+DB_PATH = os.path.join(os.path.dirname(__file__), "../data/db.json")
 
-def fetch_stored_records():
-    """Extracts raw JSON structural configurations and unmarshals them into runtime objects."""
-    if not os.path.exists(FILE_STORE_PATH):
+def load_database():
+    """Reads structural disk files safely while returning stateful object maps."""
+    if not os.path.exists(DB_PATH):
         return {"users": {}, "projects": {}, "tasks": {}}
     
     try:
-        with open(FILE_STORE_PATH, "r", encoding="utf-8") as stream:
-            payload = json.load(stream)
-    except (json.JSONDecodeError, IOError, KeyError):
-        # Clean recovery strategy initialization if processing encounters bad states
+        with open(DB_PATH, "r") as f:
+            raw_data = json.load(f)
+    except (json.JSONDecodeError, IOError):
+        # Graceful fallback initialization on read errors
         return {"users": {}, "projects": {}, "tasks": {}}
 
-    # Rebuilding object maps utilizing our updated class construction methods
-    user_registry = {}
-    for key_id, info in payload.get("users", {}).items():
-        user_registry[key_id] = AccountUser.load_state(info)
-
-    project_registry = {}
-    for key_id, info in payload.get("projects", {}).items():
-        project_registry[key_id] = ProjectRecord.deserialize(info)
-
-    task_registry = {}
-    for key_id, info in payload.get("tasks", {}).items():
-        task_registry[key_id] = ProjectAssignment.import_data(info)
+    # Normalize base dictionaries
+    users = {name: User.from_dict(d) for name, d in raw_data.get("users", {}).items()}
+    projects = {title: Project.from_dict(d) for title, d in raw_data.get("projects", {}).items()}
+    tasks = {tid: Task.from_dict(d) for tid, d in raw_data.get("tasks", {}).items()}
     
-    return {
-        "users": user_registry, 
-        "projects": project_registry, 
-        "tasks": task_registry
-    }
+    return {"users": users, "projects": projects, "tasks": tasks}
 
-def commit_runtime_records(current_state):
-    """Packages all active processing instances into serializable storage schemas."""
+def save_database(state):
+    """Converts working runtime objects back into static disk data frames."""
     try:
-        flat_records = {
-            "users": {},
-            "projects": {},
-            "tasks": {}
+        serialized = {
+            "users": {name: obj.to_dict() for name, obj in state["users"].items()},
+            "projects": {title: obj.to_dict() for title, obj in state["projects"].items()},
+            "tasks": {tid: obj.to_dict() for tid, obj in state["tasks"].items()}
         }
-        
-        # Mapping out assignments using our renamed model exporters
-        for k, instance in current_state.get("users", {}).items():
-            flat_records["users"][k] = instance.save_state()
-            
-        for k, instance in current_state.get("projects", {}).items():
-            flat_records["projects"][k] = instance.serialize()
-            
-        for k, instance in current_state.get("tasks", {}).items():
-            flat_records["tasks"][k] = instance.export_data()
-
-        with open(FILE_STORE_PATH, "w", encoding="utf-8") as stream:
-            json.dump(flat_records, stream, indent=4)
-            
-    except (IOError, TypeError, ValueError) as system_error:
-        print(f"Exception raised while writing serialization map to storage context: {system_error}")
+        with open(DB_PATH, "w") as f:
+            json.dump(serialized, f, indent=2)
+    except IOError as e:
+        print(f"Critical File System Failure: Unable to persist data stream. Detail: {e}")

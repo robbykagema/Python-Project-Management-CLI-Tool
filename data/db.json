@@ -1,5 +1,21 @@
 {
-    "tasks": {},
-    "projects": {},
-    "users": {}
+  "users": {
+    "<robby>": {
+      "name": "<robby>",
+      "email": "<robby@gmail.com>"
+    },
+    "robby": {
+      "name": "robby",
+      "email": "robby@gmail.com"
+    }
+  },
+  "projects": {
+    "OmniUtil": {
+      "title": "OmniUtil",
+      "description": "Utility billing system",
+      "due_date": "2026-12-31",
+      "owner_name": "robby"
+    }
+  },
+  "tasks": {}
 }
